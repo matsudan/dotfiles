@@ -4,7 +4,7 @@
     enable = true;
 
     # nixpkgs の ghostty は Linux のみ。macOS は設定だけ管理して本体は公式 .app
-    package = if pkgs.stdenv.isDarwin then null else pkgs.ghostty;
+    package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.ghostty;
 
     settings = lib.mkMerge [
       {
@@ -21,7 +21,7 @@
         window-padding-y = 10;
         window-padding-balance = true;
       }
-      (lib.mkIf pkgs.stdenv.isDarwin {
+      (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
         macos-option-as-alt = true;
         macos-titlebar-style = "transparent";
       })
