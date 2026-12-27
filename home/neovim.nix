@@ -13,7 +13,6 @@
 
     extraPackages = [
       pkgs.ruff
-      pkgs.ripgrep
     ];
 
     plugins = with pkgs.vimPlugins; [
@@ -33,6 +32,8 @@
     ];
 
     initLua = ''
+      -- herdr の prefix が ctrl+b なので、<C-b> などは使わず <leader> 起点にする
+      vim.g.mapleader = " "
       vim.opt.termguicolors = true
 
       local p = ${lib.generators.toLua { } theme.palette}
@@ -85,8 +86,6 @@
 
       require("fzf-lua").setup()
 
-      -- herdr の prefix が ctrl+b なので、<C-b> などは使わず <leader> 起点にする
-      vim.g.mapleader = " "
       vim.keymap.set("n", "<leader>ff", "<Cmd>FzfLua files<CR>", { desc = "Find files" })
       vim.keymap.set("n", "<leader>fb", "<Cmd>FzfLua buffers<CR>", { desc = "Buffers" })
       vim.keymap.set("n", "<leader>fg", "<Cmd>FzfLua live_grep<CR>", { desc = "Live grep" })
@@ -104,7 +103,6 @@
         },
       })
 
-      vim.opt.fileencoding = "utf-8"
       vim.opt.ambiwidth = "double"
 
       -- インデント
