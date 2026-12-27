@@ -3,7 +3,7 @@
   programs.ghostty = {
     enable = true;
 
-    # nixpkgs の ghostty は Linux のみ。macOS は設定だけ管理して本体は公式 .app
+    # macOS は公式 .app を使うため設定だけ管理する（nixpkgs の ghostty-bin は使わない）
     package = if pkgs.stdenv.hostPlatform.isDarwin then null else pkgs.ghostty;
 
     settings = lib.mkMerge [
