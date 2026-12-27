@@ -37,7 +37,7 @@
       sz = "source ~/.zshrc";
 
       # -G は BSD ls では色付け、GNU ls では別の意味
-      ll = if pkgs.stdenv.isDarwin then "ls -lG" else "ls -l --color=auto";
+      ll = if pkgs.stdenv.hostPlatform.isDarwin then "ls -lG" else "ls -l --color=auto";
       v = "vim";
 
       d = "docker";
