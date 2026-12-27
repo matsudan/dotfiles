@@ -1,0 +1,6 @@
+{
+  "name": "dev-workflow",
+  "displayName": "Dev Workflow",
+  "description": "Cross-model code review with Claude Opus 5.5 and structured context compaction rules across repositories.",
+  "version": "1.0.0"
+}

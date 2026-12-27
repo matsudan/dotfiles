@@ -1,6 +1,7 @@
 { pkgs, username, ... }:
 {
   imports = [
+    ./antigravity.nix
     ./ghostty.nix
     ./git.nix
     ./herdr.nix
