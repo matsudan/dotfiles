@@ -2,6 +2,8 @@
 {
   home.packages = [
     pkgs.bun
+    pkgs.curl
+    pkgs.go
     pkgs.pre-commit
     pkgs.shellcheck
   ];
