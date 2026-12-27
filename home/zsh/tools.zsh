@@ -1,4 +1,4 @@
-# gcloud の補完が bash 形式の complete を使う
+# nvm の bash_completion など、bash 形式の complete を使う補完向け
 autoload -Uz bashcompinit && bashcompinit
 
 if (( $+commands[op] )); then

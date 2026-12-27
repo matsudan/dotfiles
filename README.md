@@ -4,7 +4,7 @@
 
 ```shell
 mv ~/.gitconfig ~/.gitconfig.bak
-nix run home-manager/release-26.05 -- switch --flake .#mac -b backup
+nix run home-manager/release-26.11 -- switch --flake .#mac -b backup
 exec zsh -l
 ```
 
