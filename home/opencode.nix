@@ -1,4 +1,9 @@
-{ opencodePackage, ... }:
+{
+  lib,
+  pkgs,
+  opencodePackage,
+  ...
+}:
 {
   # https://opencode.ai/docs/
   programs.opencode = {
@@ -24,13 +29,7 @@
 
       mcp.terraform = {
         type = "local";
-        command = [
-          "docker"
-          "run"
-          "-i"
-          "--rm"
-          "hashicorp/terraform-mcp-server:1.3.0"
-        ];
+        command = [ (lib.getExe pkgs.terraform-mcp-server) ];
         enabled = true;
         timeout = 60000;
       };
