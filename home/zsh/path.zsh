@@ -15,10 +15,10 @@ if [[ $OSTYPE == linux* ]]; then
     path=($path /usr/local/go/bin)
 fi
 
-path=($HOME/.cargo/bin $path)
-path=($HOME/.local/bin $path)
+# home.sessionPath でも追加しているが、brew より優先させるため入れ直す（typeset -U path で重複除去）
+path=($HOME/.local/bin $HOME/.cargo/bin $path)
 
-# nix パスは /etc/zshrc が先に入れているが、brew / cargo / local の前置で
+# nix パスは /etc/zshrc が先に入れているが、brew / local / cargo の前置で
 # 後ろへ回るので入れ直して最優先にする。
 # 逆順に並べているのは最後に前置される user profile を先頭にするため
 for _nix_dir in /nix/var/nix/profiles/default/bin $HOME/.nix-profile/bin; do
