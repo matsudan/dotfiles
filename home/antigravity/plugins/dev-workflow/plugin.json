@@ -1,0 +1,6 @@
+{
+  "name": "dev-workflow",
+  "displayName": "Dev Workflow",
+  "description": "Cross-model independent code review and structured context compaction rules across repositories.",
+  "version": "1.0.0"
+}
