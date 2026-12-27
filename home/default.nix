@@ -1,4 +1,10 @@
-{ pkgs, username, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  ...
+}:
 {
   imports = [
     ./antigravity.nix
@@ -9,23 +15,31 @@
     ./opencode.nix
     ./starship.nix
     ./tools.nix
-    ./yazi.nix
     ./zsh.nix
   ];
 
-  home.username = username;
-  home.homeDirectory = if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${username}" else "/home/${username}";
+  options.dotfiles.dir = lib.mkOption {
+    type = lib.types.str;
+    default = "${config.home.homeDirectory}/ws/matsudan/dotfiles";
+    description = "Local checkout path of this dotfiles repository for mkOutOfStoreSymlink.";
+  };
 
-  home.stateVersion = "26.05";
+  config = {
+    home.username = username;
+    home.homeDirectory =
+      if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${username}" else "/home/${username}";
 
-  programs.home-manager.enable = true;
+    home.stateVersion = "26.05";
 
-  home.sessionPath = [
-    "$HOME/.elan/bin"
-  ];
+    programs.home-manager.enable = true;
 
-  home.sessionVariables = {
-    PAGER = "less";
-    LESS = "-FRX";
+    home.sessionPath = [
+      "$HOME/.elan/bin"
+    ];
+
+    home.sessionVariables = {
+      PAGER = "less";
+      LESS = "-FRX";
+    };
   };
 }
