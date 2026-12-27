@@ -6,7 +6,7 @@ if [[ -n "${OPUS_REVIEW_ACTIVE:-}" ]]; then
   exit 0
 fi
 
-MODEL="${OPUS_REVIEW_MODEL:-claude-opus-5-5-medium}"
+MODEL="${OPUS_REVIEW_MODEL:-claude-opus-5-5-high}"
 TIMEOUT="${OPUS_REVIEW_TIMEOUT:-10m}"
 BASE_REF=""
 STAGED_ONLY=false
@@ -23,7 +23,7 @@ Run an independent code review in a separate Antigravity CLI (`agy`) session.
 Options:
   --base <ref>            Review committed diff against <ref> (<ref>...HEAD)
   --staged                Review staged changes only (git diff --cached)
-  --model <model-id>      Model slug (default: claude-opus-5-5-medium; see `agy models`)
+  --model <model-id>      Model slug (default: claude-opus-5-5-high; see `agy models`)
   --timeout <duration>    Print mode timeout (default: 10m)
   --context <text>        Brief 2-5 line summary of intent / focus
   --max-diff-lines <n>    Max inline diff lines (default: 1500)
