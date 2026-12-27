@@ -113,7 +113,7 @@ fi
 PROMPT="あなたは独立したコードレビュアーです。別モデルで実装された以下の変更を厳密にレビューしてください。
 制約:
 - ファイル編集・シェルコマンド実行は禁止（headless 環境で拒否されるため）。
-- 提示された差分（必要ならファイル読み取り・検索ツールのみ）を根拠にレビューし、推測で指摘しないこと。
+- 提示された差分（必要ならファイル読み取りのみ）を根拠にレビューし、推測で指摘しないこと。
 - 重大な問題がなければ無理に指摘を作らず LGTM と回答すること。
 
 ## 変更の意図・前提
@@ -134,6 +134,22 @@ ${TRUNCATED_NOTE}
 ${DIFF_BODY}
 </diff>"
 
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\t'/\\t}"
+  printf '%s' "$s"
+}
+
+REPO_ROOT_JSON="$(json_escape "$REPO_ROOT")"
+REVIEW_SETTINGS="$(
+  printf '{"agentMode":"","permissions":{"allow":["read_file(%s)"],"deny":["write_file(*)","command(*)","read_file(**/.env)","read_file(**/.env.*)","read_file(**/.envrc)","read_file(**/.netrc)","read_file(**/.npmrc)","read_file(**/id_rsa*)","read_file(**/id_ed25519*)","read_file(**/*.pem)","read_file(**/*.key)","read_file(**/*.p12)"]}}' \
+    "$REPO_ROOT_JSON"
+)"
+
 echo "Running independent review with ${MODEL} (${DIFF_LABEL}, ${TOTAL_LINES} lines)..." >&2
 (
   cd "$REPO_ROOT" &&
@@ -141,6 +157,6 @@ echo "Running independent review with ${MODEL} (${DIFF_LABEL}, ${TOTAL_LINES} li
       --model "$MODEL" \
       --print-timeout "$TIMEOUT" \
       --disable-slash-commands \
-      --settings '{"agentMode":""}' \
+      --settings "$REVIEW_SETTINGS" \
       -p "$PROMPT"
 )
