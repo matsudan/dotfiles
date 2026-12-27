@@ -20,6 +20,10 @@
 
   programs.home-manager.enable = true;
 
+  home.sessionPath = [
+    "$HOME/.elan/bin"
+  ];
+
   home.sessionVariables = {
     PAGER = "less";
     LESS = "-FRX";
