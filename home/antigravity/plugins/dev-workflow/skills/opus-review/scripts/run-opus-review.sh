@@ -135,9 +135,12 @@ ${DIFF_BODY}
 </diff>"
 
 echo "Running independent review with ${MODEL} (${DIFF_LABEL}, ${TOTAL_LINES} lines)..." >&2
-OPUS_REVIEW_ACTIVE=1 "$AGY_BIN" \
-  --model "$MODEL" \
-  --print-timeout "$TIMEOUT" \
-  --disable-slash-commands \
-  --settings '{"agentMode":""}' \
-  -p "$PROMPT"
+(
+  cd "$REPO_ROOT" &&
+    OPUS_REVIEW_ACTIVE=1 "$AGY_BIN" \
+      --model "$MODEL" \
+      --print-timeout "$TIMEOUT" \
+      --disable-slash-commands \
+      --settings '{"agentMode":""}' \
+      -p "$PROMPT"
+)
