@@ -8,14 +8,13 @@ let
 
   inherit (theme.palette)
     bg
+    bgLight
     fg
     fgDark
     red
     cyan
     blue
-    blue1
-    blue7
-    dark3
+    blueDark
     ;
 
   # 左から右へ明るい青→暗い青のグラデーション
@@ -24,9 +23,9 @@ let
   faceFg = bg;
   dirBg = blue;
   dirFg = bg;
-  gitBg = dark3;
+  gitBg = bgLight;
   gitFg = fg;
-  timeBg = blue7;
+  timeBg = blueDark;
   timeFg = fg;
 
   # `)` は starship のフォーマット構文と衝突するのでエスケープが必要
@@ -52,7 +51,7 @@ in
         "$time"
         "$line_break"
         "$cmd_duration"
-        "[❯ ](bold ${blue1})"
+        "[❯ ](bold ${cyan})"
       ];
 
       # 終了ステータスで顔文字セグメント差替え

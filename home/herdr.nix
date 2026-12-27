@@ -3,6 +3,5 @@
   home.packages = [ pkgs.herdr ];
 
   xdg.configFile."herdr/config.toml".source =
-    config.lib.file.mkOutOfStoreSymlink
-      "${config.home.homeDirectory}/ws/matsudan/dotfiles/home/herdr/config.toml";
+    config.lib.file.mkOutOfStoreSymlink "${config.dotfiles.dir}/home/herdr/config.toml";
 }
