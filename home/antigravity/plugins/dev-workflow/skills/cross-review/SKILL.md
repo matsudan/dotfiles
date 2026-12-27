@@ -1,23 +1,23 @@
 ---
-name: opus-review
+name: cross-review
 description: >-
-  Run an independent cross-model code review with Claude Opus 5.5 in a separate
-  session. Use after completing code changes or when the user asks for an
-  independent Opus 5.5 review against git diff.
+  Run an independent cross-model code review in a separate session.
+  Use after completing code changes or when the user asks for an independent
+  review against git diff.
 ---
 
-# Opus 5.5 Cross-Model Review
+# Cross-Model Code Review
 
-実装セッションの会話履歴を引き継がず、**変更の意図サマリ＋`git diff`** のみを別セッションの Claude Opus 5.5 に渡して独立レビューを行います。
+実装セッションの会話履歴を引き継がず、**変更の意図サマリ＋`git diff`** のみを別セッションのレビューモデルに渡して独立レビューを行います。
 
-## モード A: 実装セッションから自動で Opus 5.5 レビューを実行する
+## モード A: 実装セッションから自動で別セッションレビューを実行する
 
 1. 変更差分があり、対象リポジトリの検証コマンド（型チェック・Lint・テスト等）が通っていることを確認する。
 2. 変更の目的と確認観点を **2〜5 行** に要約する（会話履歴全文は渡さない）。
-3. [run-opus-review.sh](./scripts/run-opus-review.sh) を実行する（詳細オプションは `--help` 参照）：
+3. [run-review.sh](./scripts/run-review.sh) を実行する（既定モデルやオプションは `--help` 参照）：
 
 ```bash
-bash ~/.gemini/config/plugins/dev-workflow/skills/opus-review/scripts/run-opus-review.sh \
+bash ~/.gemini/config/plugins/dev-workflow/skills/cross-review/scripts/run-review.sh \
   --context "変更の目的と確認観点（2〜5行）"
 ```
 
@@ -26,7 +26,7 @@ bash ~/.gemini/config/plugins/dev-workflow/skills/opus-review/scripts/run-opus-r
 
 4. 指摘を重要度順（`Blocker` / `Major` / `Minor` / `Nit`）でユーザーに共有し、妥当な `Blocker` / `Major` を修正して再検証する。設計トレードオフや疑問のある指摘はユーザーに判断を仰ぐ。再レビューは最大 2 ラウンドまで。
 
-## モード B: 手動で開いた Opus 5.5 セッションでレビューする
+## モード B: 手動で開いた別セッションでレビューする
 
 ファイルは編集せず、`git diff` と必要な周辺コードを確認し、以下の出力形式で回答する。
 

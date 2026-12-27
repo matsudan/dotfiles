@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -n "${OPUS_REVIEW_ACTIVE:-}" ]]; then
-  echo "Skipping nested opus-review invocation (OPUS_REVIEW_ACTIVE is set)." >&2
+if [[ -n "${CROSS_REVIEW_ACTIVE:-}" ]]; then
+  echo "Skipping nested cross-review invocation (CROSS_REVIEW_ACTIVE is set)." >&2
   exit 0
 fi
 
-MODEL="${OPUS_REVIEW_MODEL:-claude-opus-5-5-high}"
-TIMEOUT="${OPUS_REVIEW_TIMEOUT:-10m}"
+MODEL="${CROSS_REVIEW_MODEL:-claude-opus-5-5-high}"
+TIMEOUT="${CROSS_REVIEW_TIMEOUT:-10m}"
 BASE_REF=""
 STAGED_ONLY=false
 CONTEXT=""
@@ -16,7 +16,7 @@ MAX_DIFF_BYTES=60000
 
 usage() {
   cat <<'EOF'
-Usage: run-opus-review.sh [options]
+Usage: run-review.sh [options]
 
 Run an independent code review in a separate Antigravity CLI (`agy`) session.
 
@@ -137,7 +137,7 @@ ${DIFF_BODY}
 echo "Running independent review with ${MODEL} (${DIFF_LABEL}, ${TOTAL_LINES} lines)..." >&2
 (
   cd "$REPO_ROOT" &&
-    OPUS_REVIEW_ACTIVE=1 "$AGY_BIN" \
+    CROSS_REVIEW_ACTIVE=1 "$AGY_BIN" \
       --model "$MODEL" \
       --print-timeout "$TIMEOUT" \
       --disable-slash-commands \
