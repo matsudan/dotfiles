@@ -55,9 +55,9 @@
       gsw = "git switch";
       gswc = "git switch -c";
       gpl = "git pull";
-      gdi = "git diff --color";
-      glgg = "git log --color --graph --decorate --oneline";
-      glgs = "git log --stat --color";
+      gdi = "git diff";
+      glgg = "git log --graph --decorate --oneline";
+      glgs = "git log --stat";
       grb = "git rebase";
       grs = "git reset";
       gsp = "git stash push";
