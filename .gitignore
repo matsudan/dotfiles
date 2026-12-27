@@ -1,0 +1,11 @@
+# Nix build outputs
+/result
+/result-*
+
+# direnv
+.direnv/
+
+# OS / Editor
+.DS_Store
+.idea/
+*.swp
