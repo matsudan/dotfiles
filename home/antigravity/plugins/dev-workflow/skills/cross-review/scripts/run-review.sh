@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -n "${CROSS_REVIEW_ACTIVE:-}" ]]; then
-  echo "Skipping nested cross-review invocation (CROSS_REVIEW_ACTIVE is set)." >&2
-  exit 0
-fi
-
-MODEL="${CROSS_REVIEW_MODEL:-claude-opus-5-5-high}"
+DEFAULT_MODEL="gemini-4-neon-high"
+MODEL_CONFIG_FILE="${XDG_CONFIG_HOME:-${HOME}/.config}/cross-review/model"
+CLI_MODEL=""
+MODEL=""
+MODEL_SOURCE=""
+ACTION=""
+SET_MODEL=""
+HAS_REVIEW_OPT=false
 TIMEOUT="${CROSS_REVIEW_TIMEOUT:-10m}"
 BASE_REF=""
 STAGED_ONLY=false
@@ -15,15 +17,24 @@ MAX_DIFF_LINES=1500
 MAX_DIFF_BYTES=60000
 
 usage() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: run-review.sh [options]
 
-Run an independent code review in a separate Antigravity CLI (`agy`) session.
+Run an independent code review in a separate Antigravity CLI (\`agy\`) session.
+
+Model resolution priority:
+  1. --model <model-id>
+  2. CROSS_REVIEW_MODEL environment variable
+  3. Local config file (${MODEL_CONFIG_FILE})
+  4. Default (${DEFAULT_MODEL})
 
 Options:
   --base <ref>            Review committed diff against <ref> (<ref>...HEAD)
   --staged                Review staged changes only (git diff --cached)
-  --model <model-id>      Model slug (default: claude-opus-5-5-high; see `agy models`)
+  --model <model-id>      Override model ID for this run (see \`agy models\`)
+  --set-model <model-id>  Save persistent model ID to local config file and exit
+  --unset-model           Remove local model config file (revert to default) and exit
+  --show-model            Print currently effective model ID and its source and exit
   --timeout <duration>    Print mode timeout (default: 10m)
   --context <text>        Brief 2-5 line summary of intent / focus
   --max-diff-lines <n>    Max inline diff lines (default: 1500)
@@ -32,19 +43,139 @@ Options:
 EOF
 }
 
+set_action() {
+  if [[ -n "$ACTION" ]]; then
+    echo "Error: --set-model, --unset-model, and --show-model cannot be used together." >&2
+    exit 2
+  fi
+  ACTION="$1"
+}
+
+validate_model_id() {
+  local value="$1"
+  local label="$2"
+  if [[ -z "$value" || "$value" == *[[:space:]]* || "$value" == -* || "$value" == \#* ]]; then
+    echo "Error: invalid model ID in ${label}: '${value}'" >&2
+    return 1
+  fi
+}
+
+read_config_model() {
+  local file="$1"
+  local line=""
+  if [[ ! -e "$file" && ! -L "$file" ]]; then
+    return 0
+  fi
+  if [[ ! -f "$file" || ! -r "$file" ]]; then
+    echo "Error: cannot read model config file: ${file}" >&2
+    return 1
+  fi
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    printf '%s' "$line"
+    return 0
+  done < "$file"
+}
+
+resolve_model() {
+  if [[ -n "$CLI_MODEL" ]]; then
+    validate_model_id "$CLI_MODEL" "--model" || exit 2
+    MODEL="$CLI_MODEL"
+    MODEL_SOURCE="--model"
+  elif [[ -n "${CROSS_REVIEW_MODEL:-}" ]]; then
+    validate_model_id "$CROSS_REVIEW_MODEL" "CROSS_REVIEW_MODEL" || exit 2
+    MODEL="$CROSS_REVIEW_MODEL"
+    MODEL_SOURCE="CROSS_REVIEW_MODEL"
+  else
+    local file_model
+    file_model="$(read_config_model "$MODEL_CONFIG_FILE")" || exit 1
+    if [[ -n "$file_model" ]]; then
+      validate_model_id "$file_model" "$MODEL_CONFIG_FILE" || exit 1
+      MODEL="$file_model"
+      MODEL_SOURCE="$MODEL_CONFIG_FILE"
+    else
+      MODEL="$DEFAULT_MODEL"
+      MODEL_SOURCE="default"
+    fi
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --base) BASE_REF="${2:?--base requires a git ref}"; shift 2 ;;
-    --staged) STAGED_ONLY=true; shift ;;
-    --model) MODEL="${2:?--model requires a model ID}"; shift 2 ;;
-    --timeout) TIMEOUT="${2:?--timeout requires a duration}"; shift 2 ;;
-    --context) CONTEXT="${2:?--context requires text}"; shift 2 ;;
-    --max-diff-lines) MAX_DIFF_LINES="${2:?--max-diff-lines requires an integer}"; shift 2 ;;
-    --max-diff-bytes) MAX_DIFF_BYTES="${2:?--max-diff-bytes requires an integer}"; shift 2 ;;
+    --base) BASE_REF="${2:?--base requires a git ref}"; HAS_REVIEW_OPT=true; shift 2 ;;
+    --staged) STAGED_ONLY=true; HAS_REVIEW_OPT=true; shift ;;
+    --model) CLI_MODEL="${2:?--model requires a model ID}"; shift 2 ;;
+    --set-model) set_action "set-model"; SET_MODEL="${2:?--set-model requires a model ID}"; shift 2 ;;
+    --unset-model) set_action "unset-model"; shift ;;
+    --show-model) set_action "show-model"; shift ;;
+    --timeout) TIMEOUT="${2:?--timeout requires a duration}"; HAS_REVIEW_OPT=true; shift 2 ;;
+    --context) CONTEXT="${2:?--context requires text}"; HAS_REVIEW_OPT=true; shift 2 ;;
+    --max-diff-lines) MAX_DIFF_LINES="${2:?--max-diff-lines requires an integer}"; HAS_REVIEW_OPT=true; shift 2 ;;
+    --max-diff-bytes) MAX_DIFF_BYTES="${2:?--max-diff-bytes requires an integer}"; HAS_REVIEW_OPT=true; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+case "$ACTION" in
+  set-model)
+    if [[ "$HAS_REVIEW_OPT" == true || -n "$CLI_MODEL" ]]; then
+      echo "Error: --set-model cannot be combined with review options." >&2
+      exit 2
+    fi
+    validate_model_id "$SET_MODEL" "--set-model" || exit 2
+    if [[ -d "$MODEL_CONFIG_FILE" && ! -L "$MODEL_CONFIG_FILE" ]]; then
+      echo "Error: model config path is a directory: ${MODEL_CONFIG_FILE}" >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname "$MODEL_CONFIG_FILE")"
+    printf '%s\n' "$SET_MODEL" > "$MODEL_CONFIG_FILE"
+    echo "Saved cross-review model: ${SET_MODEL} (${MODEL_CONFIG_FILE})"
+    if [[ -n "${CROSS_REVIEW_MODEL:-}" ]]; then
+      echo "Note: CROSS_REVIEW_MODEL is set in this environment and takes precedence over ${MODEL_CONFIG_FILE}." >&2
+    fi
+    exit 0
+    ;;
+  unset-model)
+    if [[ "$HAS_REVIEW_OPT" == true || -n "$CLI_MODEL" ]]; then
+      echo "Error: --unset-model cannot be combined with review options." >&2
+      exit 2
+    fi
+    if [[ -d "$MODEL_CONFIG_FILE" && ! -L "$MODEL_CONFIG_FILE" ]]; then
+      echo "Error: model config path is a directory: ${MODEL_CONFIG_FILE}" >&2
+      exit 1
+    fi
+    if [[ -e "$MODEL_CONFIG_FILE" || -L "$MODEL_CONFIG_FILE" ]]; then
+      rm -f "$MODEL_CONFIG_FILE"
+      echo "Removed ${MODEL_CONFIG_FILE} (default: ${DEFAULT_MODEL})"
+    else
+      echo "No local model config found at ${MODEL_CONFIG_FILE} (default: ${DEFAULT_MODEL})"
+    fi
+    if [[ -n "${CROSS_REVIEW_MODEL:-}" ]]; then
+      echo "Note: CROSS_REVIEW_MODEL is set in this environment and takes precedence over the default." >&2
+    fi
+    exit 0
+    ;;
+  show-model)
+    if [[ "$HAS_REVIEW_OPT" == true ]]; then
+      echo "Error: --show-model cannot be combined with review options." >&2
+      exit 2
+    fi
+    resolve_model
+    echo "${MODEL} (${MODEL_SOURCE})"
+    exit 0
+    ;;
+esac
+
+if [[ -n "${CROSS_REVIEW_ACTIVE:-}" ]]; then
+  echo "Skipping nested cross-review invocation (CROSS_REVIEW_ACTIVE is set)." >&2
+  exit 0
+fi
+
+resolve_model
 
 [[ "$MAX_DIFF_LINES" =~ ^[1-9][0-9]*$ ]] || { echo "Error: --max-diff-lines must be a positive integer." >&2; exit 2; }
 [[ "$MAX_DIFF_BYTES" =~ ^[1-9][0-9]*$ ]] || { echo "Error: --max-diff-bytes must be a positive integer." >&2; exit 2; }
@@ -150,7 +281,7 @@ REVIEW_SETTINGS="$(
     "$REPO_ROOT_JSON"
 )"
 
-echo "Running independent review with ${MODEL} (${DIFF_LABEL}, ${TOTAL_LINES} lines)..." >&2
+echo "Running independent review with ${MODEL} (source: ${MODEL_SOURCE}, ${DIFF_LABEL}, ${TOTAL_LINES} lines)..." >&2
 (
   cd "$REPO_ROOT" &&
     CROSS_REVIEW_ACTIVE=1 "$AGY_BIN" \
